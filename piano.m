@@ -47,8 +47,8 @@ x = 0:dx:L;
 t = 0:dt:duration;
 
 %% Spatial and temporal grid
-[X,T] = meshgrid(x,t);
-u = zeros(size(T)); % Initialize empty displacement model (zero-filled matrix)
+[X,Tgrid] = meshgrid(x,t);
+u = zeros(size(Tgrid)); % Initialize empty displacement model (zero-filled matrix)
 
 %% Hammer parameters
 J = 0.01; % Hammer impulse [Newton-seconds]
@@ -63,7 +63,7 @@ for n = 1:N
     Dn = (2*J/(mu*L*wn))*sin(n*pi*xh/L);
 
     % Temporal oscillation
-    temporal = Cn.*cos(wn.*T) + Dn.*sin(wn.*T);
+    temporal = Cn.*cos(wn.*Tgrid) + Dn.*sin(wn.*Tgrid);
 
     % Spatial standing wave shape
     spatial = sin(n.*pi.*X./L);
@@ -87,7 +87,7 @@ for i = 1:size(u,1)
 end
 
 %% Uniform damping
-u = u.*exp(-2*T);
+u = u.*exp(-2*Tgrid);
 
 %% Audio playback
 u = u/max(abs(u)); % Normalization
