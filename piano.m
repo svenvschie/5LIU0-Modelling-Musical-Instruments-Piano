@@ -50,6 +50,14 @@ t = 0:dt:duration;
 [X,Tgrid] = meshgrid(x,t);
 u = zeros(size(Tgrid)); % Initialize empty displacement model (zero-filled matrix)
 
+%% Audio parameters
+durationAudio = 3;    % Audio duration [s]
+dtAudio = 1/Fs;       % Audio time step [s]
+xAudio = 0.95*L;      % Audio observation position [m]
+
+tAudio = (0:dtAudio:durationAudio-dtAudio)';
+y = zeros(size(tAudio));
+
 %% Hammer parameters
 J = 0.01; % Hammer impulse [Newton-seconds]
 xh = L/7; % Hammer impact position [m]
@@ -73,6 +81,15 @@ for n = 1:N
 
     % Superposition
     u = u + harmonic;
+
+    % Temporal oscillation for audio
+    temporalAudio = Cn.*cos(wn.*tAudio) + Dn.*sin(wn.*tAudio);
+
+    % Spatial displacement at the observation position
+    spatialAudio = sin(n*pi*xAudio/L);
+
+    % Audio superposition
+    y = y + temporalAudio.*spatialAudio;
 end
 
 %% String animation
@@ -87,8 +104,16 @@ for i = 1:size(u,1)
 end
 
 %% Uniform damping
-u = u.*exp(-2*Tgrid);
+y = y.*exp(-2*tAudio);
 
 %% Audio playback
-u = u/max(abs(u)); % Normalization
-sound(u,Fs);
+y = y/max(abs(y)); % Normalization
+sound(y,Fs);
+
+%% Audio visualization
+figure;
+plot(tAudio,y);
+xlabel('Time [s]');
+ylabel('Amplitude');
+title('Generated audio signal');
+grid on;
