@@ -2,7 +2,7 @@ clc; clear; close all;
 %% Chosen key
 key = "C4";
 
-%% Key parameters from database
+%% Key parameters
 switch key
     case "C4"
         f  = 261.63;    %[Hz]   Frequency
@@ -34,7 +34,7 @@ f_ref = 261.63;
 L = L_ref*f_ref/f;  % [m]     Estimated string length
 T = mu*(f*2*L)^2;   % [N]     String tension
 c = sqrt(T/mu);     % [m/s]   Propagation speed
-w = 2*pi*f;         % [rad/s] Angular velocity
+w = 2*pi*f;         % [rad/s] Angular frequency
 
 %% Simulation parameters
 Fs = 44100;
@@ -62,6 +62,10 @@ y = zeros(size(tAudio));
 J = 0.01; % Hammer impulse [Newton-seconds]
 xh = L/7; % Hammer impact position [m]
 
+%% Damping parameters
+alphaFundamental = 2; % Fundamental decay rate [1/s]
+beta = 0.0625;        % Frequency-dependent damping factor [1/s]
+
 %% Harmonic synthesis
 N = 15; % Number of harmonics
 
@@ -88,8 +92,12 @@ for n = 1:N
     % Spatial displacement at the observation position
     spatialAudio = sin(n*pi*xAudio/L);
 
+    % Frequency-dependent damping
+    alpha_n = alphaFundamental + beta*(n^2-1);
+    dampingAudio = exp(-alpha_n*tAudio);
+
     % Audio superposition
-    y = y + temporalAudio.*spatialAudio;
+    y = y + temporalAudio.*spatialAudio.*dampingAudio;
 end
 
 %% String animation
@@ -102,9 +110,6 @@ for i = 1:size(u,1)
     set(stringPlot,'YData',u(i,:));
     drawnow;
 end
-
-%% Uniform damping
-y = y.*exp(-2*tAudio);
 
 %% Audio playback
 y = y/max(abs(y)); % Normalization
