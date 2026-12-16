@@ -26,40 +26,69 @@ switch key
         d  = 0.950e-3;
 end
 
-%% String constants
-LC4 = 0.665; fC4 = 261.63;
-Fs = 44100;
-L = LC4*fC4/f;      % [m]     Estimated string length
+%% Reference string (C4)
+L_ref = 0.665; 
+f_ref = 261.63;
+
+%% Derived string properties
+L = L_ref*f_ref/f;  % [m]     Estimated string length
 T = mu*(f*2*L)^2;   % [N]     String tension
 c = sqrt(T/mu);     % [m/s]   Propagation speed
 w = 2*pi*f;         % [rad/s] Angular velocity
-x = 0:1e-4:L;
-t = 0:1e-4:1e-2;
 
+%% Simulation parameters
+Fs = 44100;
+
+dx = 1e-4;         % Spatial step [m]
+dt = 1e-4;         % Time step [s]
+duration = 1e-2;   % Simulation duration [s]
+
+x = 0:dx:L;
+t = 0:dt:duration;
+
+%% Spatial and temporal grid
 [X,T] = meshgrid(x,t);
-u = zeros(size(T));
-J = 0.01;          % Hammer impulse [Ns]
-xh = L/7;          % Hammer impact position
+u = zeros(size(T)); % Initialize empty displacement model (zero-filled matrix)
 
-for n = 1:15
+%% Hammer parameters
+J = 0.01; % Hammer impulse [Newton-seconds]
+xh = L/7; % Hammer impact position [m]
+
+%% Harmonic synthesis
+N = 15; % Number of harmonics
+
+for n = 1:N
     Cn = 0;
     wn = n*pi*c/L;
     Dn = (2*J/(mu*L*wn))*sin(n*pi*xh/L);
-    u = u+(Cn.*cos(n.*pi.*c./L.*T)+Dn.*sin(n.*pi.*c./L.*T)).* sin(n.*pi.*X./L);
+
+    % Temporal oscillation
+    temporal = Cn.*cos(wn.*T) + Dn.*sin(wn.*T);
+
+    % Spatial standing wave shape
+    spatial = sin(n.*pi.*X./L);
+
+    % Harmonic displacement matrix
+    harmonic = temporal.*spatial;
+
+    % Superposition
+    u = u + harmonic;
 end
 
+%% String animation
 figure;
-h = plot(x,u(1,:));
+stringPlot = plot(x,u(1,:));
 grid on;
-ylim([min(min(u)) max(max(u))])
+ylim([min(min(u)) max(max(u))]);
+
 for i = 1:size(u,1)
-    set(h,'YData',u(i,:));
+    set(stringPlot,'YData',u(i,:));
     drawnow;
 end
 
-% Add damping
+%% Uniform damping
 u = u.*exp(-2*T);
-% Normalize
-u = u/max(abs(u));
-% Play piano sound
+
+%% Audio playback
+u = u/max(abs(u)); % Normalization
 sound(u,Fs);
